@@ -2,7 +2,7 @@
 import { ref, nextTick } from 'vue';
 import axios from 'axios';
 
-const props = defineProps(['transcript']);
+const props = defineProps<{ transcript?: any }>();
 const activeTab = ref('chat');
 const messages = ref([{ role: 'bot', text: 'Hello! Ask me anything about this video.' }]);
 const userInput = ref('');
@@ -17,6 +17,23 @@ const scrollToBottom = () => {
     });
 };
 
+// Normalize various possible transcript shapes into an array of segments
+const normalizeTranscript = (transcript: any): Array<any> => {
+  if (!transcript) return [];
+  if (Array.isArray(transcript)) return transcript;
+  if (typeof transcript === 'string') return [{ text: transcript }];
+  if (typeof transcript === 'object') {
+    // Common possible shapes: { segments: [...] }, { results: [...] }, { text: '...' }
+    if (Array.isArray(transcript.segments)) return transcript.segments;
+    if (Array.isArray(transcript.results)) return transcript.results;
+    if (typeof transcript.text === 'string') return [{ text: transcript.text }];
+    // Fallback: collect object values that look like segment objects
+    const vals = Object.values(transcript).filter((v: any) => v && (typeof v.text === 'string' || typeof v === 'string'));
+    if (vals.length) return vals as any[];
+  }
+  return [];
+};
+
 const sendMessage = async () => {
   if (!userInput.value.trim()) return;
   
@@ -27,7 +44,15 @@ const sendMessage = async () => {
   scrollToBottom();
 
   try {
-    const contextText = props.transcript.map((t: any) => t.text).join(' ');
+    const segments = normalizeTranscript(props.transcript);
+    const contextText = segments
+      .map((t: any) => {
+        if (!t) return '';
+        if (typeof t === 'string') return t;
+        return t.text ?? t.content ?? '';
+      })
+      .filter(Boolean)
+      .join(' ');
     // Ensure backend URL is correct
     const res = await axios.post('http://localhost:3000/api/chat', {
       question,

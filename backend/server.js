@@ -42,7 +42,7 @@ app.post('/api/analyze', async (req, res) => {
         console.log('Received videoUrl:', videoUrl);
 
         const transcriptItems = await getTranscript(videoUrl);
-        const fullText = transcriptItems;
+        
         
         const systemPrompt = `
             You are an AI video assistant. Analyze the transcript.
@@ -50,7 +50,7 @@ app.post('/api/analyze', async (req, res) => {
             1. "topics": an array of objects { title, summary, startTime (in seconds), duration, color (hex code) }.
             2. "mindmap": a markdown string format compatible with markmap-lib (e.g. "# Title\n## Subtitle").
         `;
-        const completion = await sendToProxy({"messages": [{ "role": "system", "content": systemPrompt }, { "role": "user", "content": fullText }]});
+        const completion = await sendToProxy({"messages": [{ "role": "system", "content": systemPrompt }, { "role": "user", "content": transcriptItems.snippets }]});
         
         const analysis = JSON.parse(completion);
 
@@ -69,15 +69,21 @@ app.post('/api/analyze', async (req, res) => {
 // 2. Chat with Video
 app.post('/api/chat', async (req, res) => {
     try {
-        const { question, context } = req.body;
-        
-        const completion = await sendToProxy({"messages": [
+        const { question, context } = req.body || {};
+        if (!question) return res.status(400).json({ error: 'Missing question' });
+
+        console.log('Chat question received:', question);
+        const contextStr = typeof context === 'string' ? context : (Array.isArray(context) ? context.map(c => c.text || String(c)).join(' ') : String(context || ''));
+        console.log('Context length:', contextStr.length);
+
+        const completion = await sendToProxy({ "messages": [
                 { "role": "system", "content": "You are an AI assistant answering questions based on the provided video transcript context. Output in json format." },
-                { "role": "user", "content": `Context: ${context.substring(0, 10000)}\n\nQuestion: ${question}` }
+                { "role": "user", "content": `Context: ${contextStr.substring(0, 10000)}\n\nQuestion: ${question}` }
             ]
     });
-        res.json({ answer: completion });
+        res.json({ 'answer': JSON.parse(completion)});
     } catch (error) {
+        console.error('Chat error:', error);
         res.status(500).json({ error: "Chat failed" });
     }
 });
