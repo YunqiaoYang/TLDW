@@ -18,21 +18,7 @@ const scrollToBottom = () => {
 };
 
 // Normalize various possible transcript shapes into an array of segments
-const normalizeTranscript = (transcript: any): Array<any> => {
-  if (!transcript) return [];
-  if (Array.isArray(transcript)) return transcript;
-  if (typeof transcript === 'string') return [{ text: transcript }];
-  if (typeof transcript === 'object') {
-    // Common possible shapes: { segments: [...] }, { results: [...] }, { text: '...' }
-    if (Array.isArray(transcript.segments)) return transcript.segments;
-    if (Array.isArray(transcript.results)) return transcript.results;
-    if (typeof transcript.text === 'string') return [{ text: transcript.text }];
-    // Fallback: collect object values that look like segment objects
-    const vals = Object.values(transcript).filter((v: any) => v && (typeof v.text === 'string' || typeof v === 'string'));
-    if (vals.length) return vals as any[];
-  }
-  return [];
-};
+
 
 const sendMessage = async () => {
   if (!userInput.value.trim()) return;
@@ -44,19 +30,14 @@ const sendMessage = async () => {
   scrollToBottom();
 
   try {
-    const segments = normalizeTranscript(props.transcript);
-    const contextText = segments
-      .map((t: any) => {
-        if (!t) return '';
-        if (typeof t === 'string') return t;
-        return t.text ?? t.content ?? '';
-      })
-      .filter(Boolean)
-      .join(' ');
+    console.warn("transcripts:", props.transcript);
+    const mergedText = props.transcript.snippets.map((item: any) => item.text).join(" ");
+    
+    console.warn("contextText:", mergedText);
     // Ensure backend URL is correct
     const res = await axios.post('http://localhost:3000/api/chat', {
       question,
-      context: contextText
+      context: mergedText
     });
     messages.value.push({ role: 'bot', text: res.data.answer });
   } catch (e) {
@@ -97,8 +78,8 @@ const sendMessage = async () => {
 
     <!-- Transcript View -->
     <div v-else class="transcript-container">
-      <div v-for="(line, i) in transcript" :key="i" class="line">
-        <span class="ts">{{ Math.floor(line.offset) }}s</span> {{ line.text }}
+      <div v-for="(line, i) in props.transcript.snippets" :key="i" class="line">
+        <span class="ts">{{ Math.floor(line.start) }}s</span> {{ line.text }}
       </div>
     </div>
   </div>

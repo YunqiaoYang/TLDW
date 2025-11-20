@@ -50,7 +50,7 @@ app.post('/api/analyze', async (req, res) => {
             1. "topics": an array of objects { title, summary, startTime (in seconds), duration, color (hex code) }.
             2. "mindmap": a markdown string format compatible with markmap-lib (e.g. "# Title\n## Subtitle").
         `;
-        const completion = await sendToProxy({"messages": [{ "role": "system", "content": systemPrompt }, { "role": "user", "content": transcriptItems.snippets }]});
+        const completion = await sendToProxy({"messages": [{ "role": "system", "content": systemPrompt }, { "role": "user", "content": transcriptItems.snippets }], "json_object": true });
         
         const analysis = JSON.parse(completion);
 
@@ -77,11 +77,12 @@ app.post('/api/chat', async (req, res) => {
         console.log('Context length:', contextStr.length);
 
         const completion = await sendToProxy({ "messages": [
-                { "role": "system", "content": "You are an AI assistant answering questions based on the provided video transcript context. Output in json format." },
+                { "role": "system", "content": "You are an AI assistant answering questions based on the provided video transcript context. Output in natural language with a positive attitude." },
                 { "role": "user", "content": `Context: ${contextStr.substring(0, 10000)}\n\nQuestion: ${question}` }
-            ]
-    });
-        res.json({ 'answer': JSON.parse(completion)});
+            ],
+            "json_object": false
+        });
+        res.json({ 'answer': completion});
     } catch (error) {
         console.error('Chat error:', error);
         res.status(500).json({ error: "Chat failed" });

@@ -16,6 +16,8 @@ def handle_message():
     body = request.get_json() or {}
     # Expect body: { "messages": [ {"role": ..., "content": ...}, ... ] }
     messages = body.get("messages", [])
+    
+    json_object = messages.get("json_object", True)
     messages = messages["messages"]
 
     message1 = str(dict(messages[0])['content'])
@@ -26,7 +28,7 @@ def handle_message():
     responses = client.chat.completions.create(
         model="qwen-turbo",
         messages=messages_1,
-        response_format={"type": "json_object"}
+        response_format={"type": "json_object" if json_object else "text"}
     )
 
     print(responses)
