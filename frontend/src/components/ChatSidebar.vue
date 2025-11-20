@@ -22,10 +22,12 @@ const scrollToBottom = () => {
 
 watch(() => props.currentTime, (newTime) => {
   if (activeTab.value === 'transcript' && newTime && transcriptContainer.value) {
-    const activeEl = transcriptContainer.value.querySelector('.line.active');
-    if (activeEl) {
-      activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    nextTick(() => {
+      const activeEl = transcriptContainer.value?.querySelector('.line.active');
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
   }
 });
 
