@@ -48,7 +48,7 @@ app.post('/api/analyze', async (req, res) => {
             You are an AI video assistant. Analyze the transcript.
             Return a JSON object with two keys: 
             1. "topics": an array of objects { title, summary, startTime (in seconds), duration, color (hex code) }.
-            2. "mindmap": a markdown string format compatible with markmap-lib (e.g. "# Title\n## Subtitle").
+            2. "mindmap": a markdown string format compatible with markmap-lib (e.g. "# Title\n## Subtitle"). Try to generate a tree structure.
         `;
         const completion = await sendToProxy({"messages": [{ "role": "system", "content": systemPrompt }, { "role": "user", "content": transcriptItems.snippets }], "json_object": true });
         

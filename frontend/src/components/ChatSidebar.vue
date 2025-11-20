@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue';
 import axios from 'axios';
+import MindMap from './MindMap.vue';
 
-const props = defineProps<{ transcript?: any }>();
-const activeTab = ref('chat');
+const props = defineProps<{ transcript?: any, mindmap?: string }>();
+const activeTab = ref('mindmap');
 const messages = ref([{ role: 'bot', text: 'Hello! Ask me anything about this video.' }]);
 const userInput = ref('');
 const isLoading = ref(false);
@@ -53,12 +54,26 @@ const sendMessage = async () => {
 <template>
   <div class="sidebar">
     <div class="tabs">
-      <button :class="{ active: activeTab === 'chat' }" @click="activeTab = 'chat'">🤖 AI Chat</button>
+      <button :class="{ active: activeTab === 'mindmap' }" @click="activeTab = 'mindmap'">🧠 Mind Map</button>
       <button :class="{ active: activeTab === 'transcript' }" @click="activeTab = 'transcript'">📄 Transcript</button>
+      <button :class="{ active: activeTab === 'chat' }" @click="activeTab = 'chat'">🤖 AI Chat</button>
     </div>
 
+    <!-- Mind Map View -->
+    <div v-if="activeTab === 'mindmap'" class="mindmap-container">
+       <MindMap :markdown="props.mindmap" />
+    </div>
+
+    <!-- Transcript View -->
+    <div v-else-if="activeTab === 'transcript'" class="transcript-container">
+      <div v-for="(line, i) in props.transcript.snippets" :key="i" class="line">
+        <span class="ts">{{ Math.floor(line.start) }}s</span> {{ line.text }}
+      </div>
+    </div>
+
+  
     <!-- Chat View -->
-    <div v-if="activeTab === 'chat'" class="chat-container">
+    <div v-else-if="activeTab === 'chat'" class="chat-container">
       <div class="messages" ref="messagesContainer">
         <div v-for="(msg, i) in messages" :key="i" :class="['msg', msg.role]">
           {{ msg.text }}
@@ -76,12 +91,6 @@ const sendMessage = async () => {
       </div>
     </div>
 
-    <!-- Transcript View -->
-    <div v-else class="transcript-container">
-      <div v-for="(line, i) in props.transcript.snippets" :key="i" class="line">
-        <span class="ts">{{ Math.floor(line.start) }}s</span> {{ line.text }}
-      </div>
-    </div>
   </div>
 </template>
 
@@ -106,4 +115,6 @@ const sendMessage = async () => {
 .transcript-container { flex: 1; overflow-y: auto; padding: 20px; background: #fff; }
 .transcript-container .line { margin-bottom: 12px; font-size: 0.9rem; color: #444; display: flex; gap: 10px; }
 .transcript-container .ts { color: #888; font-family: monospace; font-size: 0.8rem; min-width: 40px; padding-top: 2px; }
+
+.mindmap-container { flex: 1; overflow: hidden; padding: 0; background: #fff; }
 </style>
