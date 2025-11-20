@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref, watch, computed } from 'vue';
+import { onMounted, ref, watch, computed, onBeforeUnmount, nextTick } from 'vue';
 
 const props = defineProps(['videoId', 'topics']);
 const player = ref<any>(null);
-const playerContainer = ref<HTMLElement | null>(null);
 
 const totalDuration = computed(() => {
   if (!props.topics || props.topics.length === 0) return 1;
@@ -21,12 +20,25 @@ onMounted(() => {
     }
   }
 
-  (window as any).onYouTubeIframeAPIReady = () => loadPlayer();
+  // Store the previous callback if it exists
+  const previousCallback = (window as any).onYouTubeIframeAPIReady;
+  (window as any).onYouTubeIframeAPIReady = () => {
+    if (previousCallback) previousCallback();
+    loadPlayer();
+  };
+
   // If API is already loaded
   if((window as any).YT && (window as any).YT.Player) loadPlayer();
 });
 
-watch(() => props.videoId, () => {
+onBeforeUnmount(() => {
+  if (player.value && typeof player.value.destroy === 'function') {
+    player.value.destroy();
+  }
+});
+
+watch(() => props.videoId, async () => {
+  await nextTick();
   if(player.value && typeof player.value.loadVideoById === 'function') {
     player.value.loadVideoById(props.videoId);
   } else {
@@ -35,18 +47,28 @@ watch(() => props.videoId, () => {
 });
 
 const loadPlayer = () => {
-  if(!props.videoId || !(window as any).YT || !playerContainer.value) return;
+  if(!props.videoId || !(window as any).YT) return;
   
-  // Destroy existing to prevent duplicates
+  // If player already exists, just load the video
   if(player.value) {
-      try { player.value.destroy(); } catch(e) { console.warn(e); }
+      if (typeof player.value.loadVideoById === 'function') {
+          player.value.loadVideoById(props.videoId);
+          return;
+      } else {
+          // If player instance is broken, destroy it
+          try { player.value.destroy(); } catch(e) { console.warn(e); }
+      }
   }
 
-  player.value = new (window as any).YT.Player(playerContainer.value, {
-    height: '100%',
-    width: '100%',
-    videoId: props.videoId,
-    playerVars: { 'playsinline': 1 },
+  // Create a new player attached to the iframe
+  // We need to ensure the element exists
+  const iframe = document.getElementById('youtube-player');
+  if (!iframe) return;
+
+  player.value = new (window as any).YT.Player('youtube-player', {
+    events: {
+      'onReady': () => { console.log('Player ready'); }
+    }
   });
 };
 
@@ -62,7 +84,15 @@ defineExpose({ seekTo });
 <template>
   <div class="video-wrapper">
     <div class="player-container">
-      <div ref="playerContainer"></div>
+      <iframe 
+        id="youtube-player"
+        class="video-iframe"
+        :src="videoId ? `https://www.youtube.com/embed/${videoId}?enablejsapi=1` : ''"
+        frameborder="0" 
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+        referrerpolicy="strict-origin-when-cross-origin" 
+        allowfullscreen
+      ></iframe>
     </div>
     <!-- Timeline Visualization -->
     <div class="timeline-viz" v-if="topics && topics.length">
@@ -92,12 +122,23 @@ defineExpose({ seekTo });
   overflow: hidden; 
   display: flex;
   flex-direction: column;
+  flex-shrink: 0; /* Prevent shrinking in flex container */
 }
 
 .player-container {
   width: 100%;
-  aspect-ratio: 16/9;
   position: relative;
+  background-color: #000;
+  aspect-ratio: 16/9; /* Modern aspect ratio */
+  min-height: 300px; /* Fallback height */
+}
+
+.video-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .timeline-viz { 

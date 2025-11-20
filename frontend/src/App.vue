@@ -37,9 +37,11 @@ const analyzeVideo = async () => {
   
   try {
     // Extract ID
+    // Support various YouTube URL formats
     const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
     const match = videoUrl.value.match(regExp);
-    videoId.value = (match && match[2].length === 11) ? match[2] : '';
+    // Relaxed check: ID is usually 11 chars, but allow if it's at least 11
+    videoId.value = (match && match[2].length >= 11) ? match[2] : '';
 
     // Call Backend (Ensure your backend is running on port 3000)
     const res = await axios.post('http://localhost:3000/api/analyze', { url: videoUrl.value });
