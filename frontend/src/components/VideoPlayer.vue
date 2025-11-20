@@ -2,7 +2,9 @@
 import { onMounted, ref, watch, computed, onBeforeUnmount, nextTick } from 'vue';
 
 const props = defineProps(['videoId', 'topics']);
+const emit = defineEmits(['timeUpdate']);
 const player = ref<any>(null);
+let timeInterval: any = null;
 
 const totalDuration = computed(() => {
   if (!props.topics || props.topics.length === 0) return 1;
@@ -32,12 +34,14 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (timeInterval) clearInterval(timeInterval);
   if (player.value && typeof player.value.destroy === 'function') {
     player.value.destroy();
   }
 });
 
 watch(() => props.videoId, async () => {
+  if (timeInterval) clearInterval(timeInterval);
   await nextTick();
   if(player.value && typeof player.value.loadVideoById === 'function') {
     player.value.loadVideoById(props.videoId);
@@ -45,6 +49,31 @@ watch(() => props.videoId, async () => {
     loadPlayer();
   }
 });
+
+const onPlayerStateChange = (event: any) => {
+  if (event.data === (window as any).YT.PlayerState.PLAYING) {
+    startTimer();
+  } else {
+    stopTimer();
+  }
+};
+
+const startTimer = () => {
+  stopTimer();
+  timeInterval = setInterval(() => {
+    if (player.value && typeof player.value.getCurrentTime === 'function') {
+      const time = player.value.getCurrentTime();
+      emit('timeUpdate', time);
+    }
+  }, 1000);
+};
+
+const stopTimer = () => {
+  if (timeInterval) {
+    clearInterval(timeInterval);
+    timeInterval = null;
+  }
+};
 
 const loadPlayer = () => {
   if(!props.videoId || !(window as any).YT) return;
@@ -67,7 +96,8 @@ const loadPlayer = () => {
 
   player.value = new (window as any).YT.Player('youtube-player', {
     events: {
-      'onReady': () => { console.log('Player ready'); }
+      'onReady': () => { console.log('Player ready'); },
+      'onStateChange': onPlayerStateChange
     }
   });
 };
@@ -130,7 +160,7 @@ defineExpose({ seekTo });
   position: relative;
   background-color: #000;
   aspect-ratio: 16/9; /* Modern aspect ratio */
-  min-height: 300px; /* Fallback height */
+  min-height: 200px; /* Fallback height */
 }
 
 .video-iframe {
@@ -143,7 +173,7 @@ defineExpose({ seekTo });
 
 .timeline-viz { 
   background: #eee; 
-  height: 16px; 
+  height: 30px; 
   width: 100%; 
   position: relative; 
   cursor: pointer;

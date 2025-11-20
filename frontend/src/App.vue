@@ -30,6 +30,7 @@ const isLoading = ref(false);
 const analysisData = ref<AnalysisData | null>(null);
 const videoId = ref('');
 const playerRef = ref<any>(null); 
+const currentTime = ref(0);
 
 const analyzeVideo = async () => {
   if (!videoUrl.value) return;
@@ -58,6 +59,10 @@ const seekTo = (seconds: number) => {
   if(playerRef.value) playerRef.value.seekTo(seconds);
 };
 
+const onTimeUpdate = (time: number) => {
+  currentTime.value = time;
+};
+
 provide('seekTo', seekTo);
 </script>
 
@@ -78,6 +83,7 @@ provide('seekTo', seekTo);
             ref="playerRef"
             :videoId="videoId" 
             :topics="analysisData.topics"
+            @timeUpdate="onTimeUpdate"
           />
           
           <!-- Highlights -->
@@ -104,6 +110,7 @@ provide('seekTo', seekTo);
           <ChatSidebar 
             :transcript="analysisData.transcript" 
             :mindmap="analysisData.mindmap"
+            :currentTime="currentTime"
           />
         </div>
       </div>

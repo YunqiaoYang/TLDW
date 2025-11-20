@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { ref, nextTick } from 'vue';
+import { ref, nextTick, watch, inject } from 'vue';
 import axios from 'axios';
 import MindMap from './MindMap.vue';
 
-const props = defineProps<{ transcript?: any, mindmap?: string }>();
+const props = defineProps<{ transcript?: any, mindmap?: string, currentTime?: number }>();
 const activeTab = ref('mindmap');
 const messages = ref([{ role: 'bot', text: 'Hello! Ask me anything about this video.' }]);
 const userInput = ref('');
 const isLoading = ref(false);
 const messagesContainer = ref<HTMLElement | null>(null);
+const transcriptContainer = ref<HTMLElement | null>(null);
+const seekTo = inject('seekTo') as (time: number) => void;
 
 const scrollToBottom = () => {
     nextTick(() => {
@@ -17,6 +19,15 @@ const scrollToBottom = () => {
         }
     });
 };
+
+watch(() => props.currentTime, (newTime) => {
+  if (activeTab.value === 'transcript' && newTime && transcriptContainer.value) {
+    const activeEl = transcriptContainer.value.querySelector('.line.active');
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+});
 
 // Normalize various possible transcript shapes into an array of segments
 
@@ -65,8 +76,14 @@ const sendMessage = async () => {
     </div>
 
     <!-- Transcript View -->
-    <div v-else-if="activeTab === 'transcript'" class="transcript-container">
-      <div v-for="(line, i) in props.transcript.snippets" :key="i" class="line">
+    <div v-else-if="activeTab === 'transcript'" class="transcript-container" ref="transcriptContainer">
+      <div 
+        v-for="(line, i) in props.transcript.snippets" 
+        :key="i" 
+        class="line"
+        :class="{ active: props.currentTime && line.start <= props.currentTime && (line.start + line.duration) > props.currentTime }"
+        @click="seekTo(line.start)"
+      >
         <span class="ts">{{ Math.floor(line.start) }}s</span> {{ line.text }}
       </div>
     </div>
@@ -113,7 +130,9 @@ const sendMessage = async () => {
 .input-area button { padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; }
 
 .transcript-container { flex: 1; overflow-y: auto; padding: 20px; background: #fff; }
-.transcript-container .line { margin-bottom: 12px; font-size: 0.9rem; color: #444; display: flex; gap: 10px; }
+.transcript-container .line { margin-bottom: 12px; font-size: 0.9rem; color: #444; display: flex; gap: 10px; cursor: pointer; padding: 4px; border-radius: 4px; transition: background 0.2s; }
+.transcript-container .line:hover { background: #f5f5f5; }
+.transcript-container .line.active { background: #e6f7ff; border-left: 3px solid #1890ff; }
 .transcript-container .ts { color: #888; font-family: monospace; font-size: 0.8rem; min-width: 40px; padding-top: 2px; }
 
 .mindmap-container { flex: 1; overflow: hidden; padding: 0; background: #fff; }
