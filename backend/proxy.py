@@ -19,9 +19,9 @@ def handle_message():
     messages = messages["messages"]
 
     message1 = str(dict(messages[0])['content'])
-    message2 = str(dict(messages[1])['content']["snippets"])
+    message2 = str(dict(messages[1])['content'])
     # print("message2:", message2)
-    messages_1 = [{ "role": "system", "content": "You are an AI video assistant. Analyze the transcript.Return a JSON object with two keys: 1. 'topics': an array of objects { title, summary, startTime (in seconds), duration, color (hex code) }.2. 'mindmap': a markdown string format compatible with markmap-lib (e.g. '# Title\n## Subtitle')." },{ "role": "user", "content": message2 }]
+    messages_1 = [{ "role": "system", "content": message1 },{ "role": "user", "content": message2 }]
 
     responses = client.chat.completions.create(
         model="qwen-turbo",

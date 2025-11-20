@@ -11,17 +11,6 @@ app.use(cors());
 app.use(express.json());
 
 
-// const proxyUrl = "http://127.0.0.1:7890";
-// const openaiOptions = {
-//   apiKey: "sk-y7wUBbqQphcdswv84BkaY9VH886dSRaIAQOIFKmjCb97F38f05A54063Af7d81F1F2184050",
-//   apiBase: "https://platform.llmprovider.ai/v1",
-// };
-
-// openaiOptions.httpAgent = new HttpsProxyAgent(proxyUrl);
-// openaiOptions.httpsAgent = new HttpsProxyAgent(proxyUrl);
-
-
-// const openai = new OpenAI(openaiOptions);
 
 async function sendToProxy(messages) {
     const response = await axios.post('http://localhost:8001/message', {
@@ -47,38 +36,21 @@ const getVideoId = (url) => {
 // 1. Get Transcript and Analyze (Generate Topics & Mindmap data)
 app.post('/api/analyze', async (req, res) => {
     try {
-        // const videoId = getVideoId(req.body.url);
-        // const transcriptItems = await YoutubeTranscript.fetchTranscript(videoId);
-        // console.log('Fetched transcript items length:', transcriptItems?.length, 'for videoId:', videoId);
-        // console.log('First few items:', transcriptItems?.slice(0, 3));
-
-        // if (!Array.isArray(transcriptItems) || transcriptItems.length === 0) {
-        // return res.status(400).json({ error: "No transcript available for this video" });
-        // }
-
-        // // Combine text for AI context
-        // const fullText = transcriptItems
-        // .map(t => t.text || '')
-        // .join(' ')
-        // .trim()
-        // .substring(0, 15000);
-
-        // if (!fullText) {
-        // return res.status(400).json({ error: "Transcript text is empty" });
-        // }
-
-        // console.log('fullText length:', fullText.length);
-        
-        // console.log(fullText)
-        const videoUrl = "https://www.youtube.com/watch?v=EsaUQNx59vA";
+        console.log('Starting analysis process...');
+        const videoUrl = req.body.url || "https://www.youtube.com/watch?v=EsaUQNx59vA";
 
         console.log('Received videoUrl:', videoUrl);
 
         const transcriptItems = await getTranscript(videoUrl);
         const fullText = transcriptItems;
         
-
-        const completion = await sendToProxy({"messages": [{ "role": "system", "content": "test" }, { "role": "user", "content": fullText }]});
+        const systemPrompt = `
+            You are an AI video assistant. Analyze the transcript.
+            Return a JSON object with two keys: 
+            1. "topics": an array of objects { title, summary, startTime (in seconds), duration, color (hex code) }.
+            2. "mindmap": a markdown string format compatible with markmap-lib (e.g. "# Title\n## Subtitle").
+        `;
+        const completion = await sendToProxy({"messages": [{ "role": "system", "content": systemPrompt }, { "role": "user", "content": fullText }]});
         
         const analysis = JSON.parse(completion);
 
