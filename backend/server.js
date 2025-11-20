@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const { YoutubeTranscript } = require('youtube-transcript');
 const OpenAI = require('openai');
 const { HttpsProxyAgent } = require('https-proxy-agent');
 const axios = require('axios');
