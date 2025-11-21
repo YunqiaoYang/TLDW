@@ -3,6 +3,7 @@ import { ref, provide } from 'vue';
 import axios from 'axios';
 import VideoPlayer from './components/VideoPlayer.vue';
 import ChatSidebar from './components/ChatSidebar.vue';
+import HistoryPage from './components/HistoryPage.vue';
 import bgImage from './assets/background.jpg';
 
 // Interfaces for type safety
@@ -24,6 +25,8 @@ interface AnalysisData {
   transcript: TranscriptItem[];
   topics: Topic[];
   mindmap: string;
+  chatHistory?: { role: string, text: string }[];
+  id?: string;
 }
 
 const videoUrl = ref('');
@@ -32,6 +35,8 @@ const analysisData = ref<AnalysisData | null>(null);
 const videoId = ref('');
 const playerRef = ref<any>(null); 
 const currentTime = ref(0);
+const currentView = ref<'home' | 'analysis' | 'history'>('home');
+const currentAnalysisId = ref('');
 
 const analyzeVideo = async () => {
   if (!videoUrl.value) return;
@@ -48,9 +53,28 @@ const analyzeVideo = async () => {
     // Call Backend (Ensure your backend is running on port 3000)
     const res = await axios.post('http://localhost:3000/api/analyze', { url: videoUrl.value });
     analysisData.value = res.data;
+    currentAnalysisId.value = res.data.id || '';
+    currentView.value = 'analysis';
   } catch (e) {
     alert('Error analyzing video. Make sure Backend is running!');
     console.error(e);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const loadHistoryItem = async (id: string) => {
+  isLoading.value = true;
+  try {
+    const res = await axios.get(`http://localhost:3000/api/history/${id}`);
+    analysisData.value = res.data;
+    videoId.value = res.data.videoId;
+    videoUrl.value = res.data.videoUrl;
+    currentAnalysisId.value = id;
+    currentView.value = 'analysis';
+  } catch (e) {
+    console.error("Failed to load history item", e);
+    alert("Failed to load history item");
   } finally {
     isLoading.value = false;
   }
@@ -62,6 +86,12 @@ const seekTo = (seconds: number) => {
 
 const onTimeUpdate = (time: number) => {
   currentTime.value = time;
+};
+
+const updateChatHistory = (newHistory: { role: string, text: string }[]) => {
+  if (analysisData.value) {
+    analysisData.value.chatHistory = newHistory;
+  }
 };
 
 provide('seekTo', seekTo);
@@ -77,15 +107,15 @@ provide('seekTo', seekTo);
     <div class="star-shape star-3"></div>
 
     <!-- Content Page -->
-    <main v-if="analysisData" class="main-content">
+    <main v-if="currentView === 'analysis' && analysisData" class="main-content">
       <header class="content-header">
-        <div class="logo" @click="analysisData = null">
+        <div class="logo" @click="currentView = 'home'">
           <svg class="header-book-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           Stellearn
         </div>
-        <button class="new-search-btn" @click="analysisData = null">Analyze Another Video</button>
+        <button class="new-search-btn" @click="currentView = 'home'">Analyze Another Video</button>
       </header>
 
       <div class="content-grid">
@@ -123,10 +153,20 @@ provide('seekTo', seekTo);
             :transcript="analysisData.transcript" 
             :mindmap="analysisData.mindmap"
             :currentTime="currentTime"
+            :chatHistory="analysisData.chatHistory"
+            :analysisId="currentAnalysisId"
+            @update-chat="updateChatHistory"
           />
         </div>
       </div>
     </main>
+
+    <!-- History Page -->
+    <HistoryPage 
+      v-else-if="currentView === 'history'" 
+      @loadAnalysis="loadHistoryItem"
+      @back="currentView = 'home'"
+    />
     
     <!-- Homepage -->
     <div v-else class="homepage stellearn-home">
@@ -165,9 +205,9 @@ provide('seekTo', seekTo);
       </div>
 
       <nav class="bottom-nav">
-        <a href="#" class="nav-item active">Home</a>
+        <a href="#" class="nav-item active" @click.prevent="currentView = 'home'">Home</a>
         <a href="#" class="nav-item">Analysis</a>
-        <a href="#" class="nav-item">Analysis History</a>
+        <a href="#" class="nav-item" @click.prevent="currentView = 'history'">Analysis History</a>
         <a href="#" class="nav-item">Language</a>
         <a href="#" class="nav-item">Settings</a>
       </nav>

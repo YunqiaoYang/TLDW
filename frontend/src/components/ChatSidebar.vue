@@ -3,9 +3,15 @@ import { ref, nextTick, watch, inject } from 'vue';
 import axios from 'axios';
 import MindMap from './MindMap.vue';
 
-const props = defineProps<{ transcript?: any, mindmap?: string, currentTime?: number }>();
+const props = defineProps<{ 
+  transcript?: any, 
+  mindmap?: string, 
+  currentTime?: number,
+  chatHistory?: { role: string, text: string }[],
+  analysisId?: string
+}>();
 const activeTab = ref('mindmap');
-const messages = ref([{ role: 'bot', text: 'Hello! Ask me anything about this video.' }]);
+const messages = ref<{ role: string, text: string }[]>([{ role: 'bot', text: 'Hello! Ask me anything about this video.' }]);
 const userInput = ref('');
 const isLoading = ref(false);
 const messagesContainer = ref<HTMLElement | null>(null);
@@ -19,6 +25,18 @@ const scrollToBottom = () => {
         }
     });
 };
+
+// Initialize chat history if available
+const initChat = () => {
+  if (props.chatHistory && props.chatHistory.length > 0) {
+    messages.value = [...props.chatHistory];
+  } else {
+    messages.value = [{ role: 'bot', text: 'Hello! Ask me anything about this video.' }];
+  }
+  scrollToBottom();
+};
+
+watch(() => props.chatHistory, initChat, { immediate: true });
 
 watch(() => props.currentTime, (newTime) => {
   if (activeTab.value === 'transcript' && newTime && transcriptContainer.value) {
@@ -34,26 +52,33 @@ watch(() => props.currentTime, (newTime) => {
 // Normalize various possible transcript shapes into an array of segments
 
 
+const emit = defineEmits(['update-chat']);
+
 const sendMessage = async () => {
   if (!userInput.value.trim()) return;
   
   const question = userInput.value;
-  messages.value.push({ role: 'user', text: question });
+  const userMsg = { role: 'user', text: question };
+  messages.value.push(userMsg);
+  emit('update-chat', [...messages.value]); // Emit updated history
+  
   userInput.value = '';
   isLoading.value = true;
   scrollToBottom();
 
   try {
-    console.warn("transcripts:", props.transcript);
+    console.log("Sending message with historyId:", props.analysisId);
     const mergedText = props.transcript.snippets.map((item: any) => item.text).join(" ");
     
-    console.warn("contextText:", mergedText);
     // Ensure backend URL is correct
     const res = await axios.post('http://localhost:3000/api/chat', {
       question,
-      context: mergedText
+      context: mergedText,
+      historyId: props.analysisId
     });
-    messages.value.push({ role: 'bot', text: res.data.answer });
+    const botMsg = { role: 'bot', text: res.data.answer };
+    messages.value.push(botMsg);
+    emit('update-chat', [...messages.value]); // Emit updated history
   } catch (e) {
     console.error(e);
     messages.value.push({ role: 'bot', text: "Sorry, I couldn't process that request. Is the backend running?" });
