@@ -172,12 +172,12 @@ defineExpose({ seekTo });
 }
 
 .timeline-viz { 
-  background: #eee; 
+  background: rgba(255,255,255,0.1); 
   height: 30px; 
   width: 100%; 
   position: relative; 
   cursor: pointer;
-  border-top: 1px solid #444;
+  border-top: 1px solid rgba(255,255,255,0.1);
 }
 
 .timeline-track { 

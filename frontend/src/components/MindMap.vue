@@ -37,4 +37,22 @@ onMounted(renderMap);
 <style scoped>
 .mm-wrapper { width: 100%; height: 100%; overflow: hidden; }
 svg { width: 100%; height: 100%; }
+
+/* Dark mode styles for Markmap */
+:deep(.markmap-node text) {
+  fill: white !important;
+}
+:deep(.markmap-foreign) {
+  color: white !important;
+}
+:deep(.markmap-foreign div) {
+  color: white !important;
+}
+:deep(.markmap-link) {
+  stroke: rgba(255,255,255,0.6) !important;
+}
+:deep(.markmap-node circle) {
+  stroke: white !important;
+  fill: #090A0F !important;
+}
 </style>

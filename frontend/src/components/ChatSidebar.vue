@@ -115,27 +115,29 @@ const sendMessage = async () => {
 
 <style scoped>
 .sidebar { display: flex; flex-direction: column; height: 100%; }
-.tabs { display: flex; border-bottom: 1px solid #eee; background: #f9f9f9; }
-.tabs button { flex: 1; padding: 15px; border: none; background: none; cursor: pointer; font-weight: 600; color: #888; transition: all 0.2s; }
-.tabs button.active { color: #000; border-bottom: 3px solid #000; background: white; }
-.tabs button:hover { background: #f0f0f0; }
+.tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); }
+.tabs button { flex: 1; padding: 15px; border: none; background: none; cursor: pointer; font-weight: 600; color: rgba(255,255,255,0.5); transition: all 0.2s; }
+.tabs button.active { color: white; border-bottom: 3px solid #00c6ff; background: rgba(255,255,255,0.05); }
+.tabs button:hover { background: rgba(255,255,255,0.1); color: white; }
 
 .chat-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-.messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: #fff; }
+.messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: transparent; }
 .msg { padding: 10px 14px; border-radius: 10px; max-width: 85%; font-size: 0.95rem; line-height: 1.4; }
-.msg.bot { background: #f0f2f5; align-self: flex-start; color: #333; }
-.msg.user { background: #000; color: white; align-self: flex-end; }
-.msg.loading { font-style: italic; color: #888; }
+.msg.bot { background: rgba(255,255,255,0.1); align-self: flex-start; color: white; }
+.msg.user { background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%); color: white; align-self: flex-end; }
+.msg.loading { font-style: italic; color: rgba(255,255,255,0.5); }
 
-.input-area { padding: 15px; border-top: 1px solid #eee; display: flex; gap: 10px; background: white; }
-.input-area input { flex: 1; padding: 10px 14px; border: 1px solid #ddd; border-radius: 20px; outline: none; }
-.input-area button { padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; }
+.input-area { padding: 15px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 10px; background: transparent; }
+.input-area input { flex: 1; padding: 10px 14px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: white; border-radius: 20px; outline: none; }
+.input-area input:focus { border-color: #00c6ff; }
+.input-area button { padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; background: #00c6ff; color: white; border: none; cursor: pointer; }
+.input-area button:hover { background: #0072ff; }
 
-.transcript-container { flex: 1; overflow-y: auto; padding: 20px; background: #fff; }
-.transcript-container .line { margin-bottom: 12px; font-size: 0.9rem; color: #444; display: flex; gap: 10px; cursor: pointer; padding: 4px; border-radius: 4px; transition: background 0.2s; }
-.transcript-container .line:hover { background: #f5f5f5; }
-.transcript-container .line.active { background: #e6f7ff; border-left: 3px solid #1890ff; }
-.transcript-container .ts { color: #888; font-family: monospace; font-size: 0.8rem; min-width: 40px; padding-top: 2px; }
+.transcript-container { flex: 1; overflow-y: auto; padding: 20px; background: transparent; }
+.transcript-container .line { margin-bottom: 12px; font-size: 0.9rem; color: rgba(255,255,255,0.8); display: flex; gap: 10px; cursor: pointer; padding: 4px; border-radius: 4px; transition: background 0.2s; }
+.transcript-container .line:hover { background: rgba(255,255,255,0.05); }
+.transcript-container .line.active { background: rgba(0, 198, 255, 0.15); border-left: 3px solid #00c6ff; }
+.transcript-container .ts { color: #a0a0ff; font-family: monospace; font-size: 0.8rem; min-width: 40px; padding-top: 2px; }
 
-.mindmap-container { flex: 1; overflow: hidden; padding: 0; background: #fff; }
+.mindmap-container { flex: 1; overflow: hidden; padding: 0; background: transparent; }
 </style>
