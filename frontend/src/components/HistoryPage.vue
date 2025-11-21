@@ -54,7 +54,7 @@ const clearAllHistory = async () => {
     <header class="history-header">
       <div class="header-left">
         <button class="back-btn" @click="emit('back')">← Back</button>
-        <h2>Analysis History</h2>
+        <h2>BookShelf</h2>
       </div>
       <button v-if="history.length > 0" class="clear-btn" @click="clearAllHistory">Clear All</button>
     </header>

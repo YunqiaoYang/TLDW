@@ -207,7 +207,7 @@ provide('seekTo', seekTo);
       <nav class="bottom-nav">
         <a href="#" class="nav-item active" @click.prevent="currentView = 'home'">Home</a>
         <a href="#" class="nav-item">Analysis</a>
-        <a href="#" class="nav-item" @click.prevent="currentView = 'history'">Analysis History</a>
+        <a href="#" class="nav-item" @click.prevent="currentView = 'history'">BookShelf</a>
         <a href="#" class="nav-item">Language</a>
         <a href="#" class="nav-item">Settings</a>
       </nav>
